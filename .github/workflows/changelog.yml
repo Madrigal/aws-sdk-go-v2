@@ -71,7 +71,7 @@ jobs:
           fi
 
           echo "::error::This pull request changes files under service/ but doesn't add or modify a .changelog/*.json entry."
-          echo "::error::From the repository root, commit your change, then run: go run github.com/awslabs/aws-go-multi-module-repository-tools/cmd/changelog@latest create -ni -t bugfix -d \"<description>\" -cs origin/main -ce HEAD"
+          echo "::error::To add one, run this from the repository root, listing each module you changed (for example service/s3): go run github.com/awslabs/aws-go-multi-module-repository-tools/cmd/changelog@latest create -ni -t bugfix -d \"<description>\" service/s3"
           echo "::error::Use -t feature for new functionality. Commit the file it writes to .changelog/ and push. See https://github.com/${REPO}/blob/main/CONTRIBUTING.md#changelog"
           echo "::error::Or a maintainer can add the '${SKIP_LABEL}' label, which re-runs this check."
           exit 1

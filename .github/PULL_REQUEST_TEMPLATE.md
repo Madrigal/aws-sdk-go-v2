@@ -20,7 +20,14 @@ To help speed up the process and reduce the time to merge please ensure that `Al
 
 # Changelog
 
-Please **DO NOT** include a changelog entry in your pull request (you may see
-what these look like in other PRs submitted directly by SDK team members). We
-will take care of this for you.
+If this pull request changes anything under `service/`, it needs a
+`.changelog/*.json` entry. Run this from the repository root, listing each
+module you changed, and commit the file it writes:
+
+```
+go run github.com/awslabs/aws-go-multi-module-repository-tools/cmd/changelog@latest \
+    create -ni -t bugfix -d "Describe your change for SDK users." service/s3
+```
+
+See [CONTRIBUTING.md](https://github.com/aws/aws-sdk-go-v2/blob/main/CONTRIBUTING.md#changelog) for details.
 

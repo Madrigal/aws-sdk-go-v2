@@ -150,7 +150,50 @@ to:
 
 ### Changelog
 
-DO NOT add a .changelog entry, we will do that for you.
+A pull request that changes anything under `service/` (generated service
+clients and their customizations) must add a change annotation to
+`.changelog/`. The `Changelog` check fails until it does. Pull requests that
+don't touch `service/` don't need one.
+
+Create the entry with the `changelog` tool from
+[aws-go-multi-module-repository-tools](https://github.com/awslabs/aws-go-multi-module-repository-tools).
+Run it from the repository root and list each module your pull request
+changes:
+
+```
+go run github.com/awslabs/aws-go-multi-module-repository-tools/cmd/changelog@latest \
+    create -ni -t bugfix -d "Fix an issue with ..." service/s3
+```
+
+* `-t` is the change type: `bugfix`, `feature`, `dependency` or `documentation`.
+* `-d` is the description that goes into `CHANGELOG.md`. Write it for SDK users.
+* The arguments are the modules the change applies to, as paths from the
+  repository root (a module is a directory with a `go.mod` file, for example
+  `service/s3` or `feature/s3/manager`). The tool rejects paths that aren't
+  modules.
+
+If your change spans many modules, commit it first and let the tool find them
+from your commits instead of listing them:
+
+```
+go run github.com/awslabs/aws-go-multi-module-repository-tools/cmd/changelog@latest \
+    create -ni -t bugfix -d "Fix an issue with ..." \
+    -cs "$(git merge-base HEAD upstream/main)" -ce HEAD
+```
+
+Replace `upstream` with the name of your remote for `aws/aws-sdk-go-v2`. Use
+`git merge-base` rather than `upstream/main` itself: the tool compares the two
+trees, so if `main` has moved since you branched, a plain `upstream/main` adds
+every module changed on `main` in the meantime. The tool only sees committed
+changes.
+
+The tool writes `.changelog/<id>.json`. Check that `modules` is right, then
+commit the file and push. Don't write or rename entry files by hand, and don't
+edit `CHANGELOG.md` files; they are generated at release time.
+
+If a pull request changes `service/` but has nothing to tell users (for
+example a test-only change), a maintainer can add the `changelog-not-required`
+label instead.
 
 ### Testing
 
