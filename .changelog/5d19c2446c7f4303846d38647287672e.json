@@ -1,0 +1,9 @@
+{
+    "id": "5d19c244-6c7f-4303-846d-38647287672e",
+    "type": "bugfix",
+    "description": "Fix an issue with the S3 client.",
+    "modules": [
+        "feature/s3/manager",
+        "service/s3"
+    ]
+}
