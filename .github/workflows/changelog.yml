@@ -1,7 +1,8 @@
 name: Changelog
-# Checks that a pull request that changes anything under service/ adds or
-# modifies a .changelog/*.json entry, or has the skip label. Pull requests that
-# don't touch service/ pass. The job always runs (no path filter or job-level
+# Checks that a pull request that changes a released module under service/
+# adds or modifies a .changelog/*.json entry, or has the skip label. Pull
+# requests that only change other files, or unreleased (no_tag) modules such as
+# service/internal/integrationtest, pass. The job always runs (no path filter or job-level
 # condition), so the check reports a result on every pull request and can be
 # made a required check.
 on:
@@ -44,17 +45,39 @@ jobs:
         run: |
           set -euo pipefail
           # HEAD is the PR merge commit, HEAD^1 the base branch tip.
-          # --quiet compares trees only: exit 0 means service/ is unchanged,
-          # 1 means it changed, anything else is an error.
-          rc=0
-          git diff --quiet HEAD^1 HEAD -- service/ || rc=$?
-          if [ "$rc" -eq 0 ]; then
-            echo "This pull request doesn't change anything under service/; no changelog entry is required."
+          # An entry is needed only when a file under service/ that belongs to
+          # a released module changes. A file belongs to the module of its
+          # nearest go.mod. Modules marked no_tag in modman.toml are never
+          # released, so they never appear in the published changelog. The
+          # no_tag list is read from the base branch, so a pull request can't
+          # exempt itself.
+          released=$(python3 -I - <<'EOF'
+          import subprocess, tomllib
+          def git(*args):
+              return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout
+          changed = git("diff", "--no-renames", "--name-only", "HEAD^1", "HEAD", "--", "service/").splitlines()
+          modules = set()
+          for rev in ("HEAD^1", "HEAD"):
+              for path in git("ls-tree", "-r", "--name-only", rev, "--", "service/").splitlines():
+                  if path.endswith("/go.mod"):
+                      modules.add(path[: -len("/go.mod")])
+          by_length = sorted(modules, key=len, reverse=True)
+          config = tomllib.loads(git("show", "HEAD^1:modman.toml"))
+          no_tag = {name for name, opts in config.get("modules", {}).items() if opts.get("no_tag")}
+          released = set()
+          for path in changed:
+              module = next((m for m in by_length if path.startswith(m + "/")), ".")
+              if module not in no_tag:
+                  released.add(module)
+          print("\n".join(sorted(released)))
+          EOF
+          )
+          if [ -z "$released" ]; then
+            echo "This pull request doesn't change any released module under service/; no changelog entry is required."
             exit 0
-          elif [ "$rc" -ne 1 ]; then
-            echo "::error::git diff failed with exit code $rc."
-            exit "$rc"
           fi
+          echo "Released modules under service/ changed by this pull request:"
+          sed 's/^/  /' <<<"$released"
 
           count=$(git diff --diff-filter=AMR --name-only HEAD^1 HEAD -- .changelog/ | grep -cE '^\.changelog/[^/]+\.json$' || true)
           if [ "$count" -gt 0 ]; then
@@ -70,7 +93,7 @@ jobs:
             exit 0
           fi
 
-          echo "::error::This pull request changes files under service/ but doesn't add or modify a .changelog/*.json entry."
+          echo "::error::This pull request changes released modules under service/ (listed above) but doesn't add or modify a .changelog/*.json entry."
           echo "::error::To add one, run this from the repository root, listing each module you changed (for example service/s3): go run github.com/awslabs/aws-go-multi-module-repository-tools/cmd/changelog@latest create -ni -t bugfix -d \"<description>\" service/s3"
           echo "::error::Use -t feature for new functionality. Commit the file it writes to .changelog/ and push. See https://github.com/${REPO}/blob/main/CONTRIBUTING.md#changelog"
           echo "::error::Or a maintainer can add the '${SKIP_LABEL}' label, which re-runs this check."
