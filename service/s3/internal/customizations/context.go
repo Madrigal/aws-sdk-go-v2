@@ -19,3 +19,4 @@ func GetBucket(ctx context.Context) string {
 	v, _ := middleware.GetStackValue(ctx, bucketKey{}).(string)
 	return v
 }
+// t
