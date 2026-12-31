@@ -1,7 +1,7 @@
 {
     "id": "9b35a9b3-4d70-448f-a1e6-bbea1fa6d9b4",
     "type": "bugfix",
-    "description": "Fix event stream operations blocking forever when they fail before the request is sent, such as on a credentials or input validation error. The error is now returned.",
+    "description": "Fix event stream operations blocking forever when they fail before the request is sent, such as on a credentials or input validation error. The error is now returned (edited).",
     "modules": [
         "service/assurance",
         "service/bedrockagentcore",
