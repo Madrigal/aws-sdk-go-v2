@@ -117,3 +117,6 @@
 
   [modules."service/transcribestreaming/internal/testing"]
     no_tag = true
+
+  [modules."service/s3"]
+    no_tag = true
