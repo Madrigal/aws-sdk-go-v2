@@ -342,3 +342,4 @@ func (v validationError) Error() string {
 	return fmt.Sprintf("checksum did not match: algorithm %v, expect %v, actual %v",
 		v.Algorithm, v.Expect, v.Actual)
 }
+// t
